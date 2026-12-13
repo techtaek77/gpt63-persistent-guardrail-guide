@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPT-6.3 24시간 모드 켜고 잤다가 아침에 한도 0% 되는 이유 — 자기 전에 딱 3개만 잠그세요</title>
+  <meta name="description" content="OpenAI GPT-6.3 Astra 24시간 지속 모드를 켜고 잤다가 수정 파일은 0개인데 월간 한도만 증발하는 이유(매 턴 이전 기록을 처음부터 다시 읽는 눈덩이 구조)와, 자기 전에 딱 3개만 잠가두는 안전 브레이크(가드레일) 설정을 쉽게 정리합니다." />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #FFFDF7; --card: #FFFFFF; --ink: #1E2430; --muted: #5A6475; --border: #E6DFD1;
+      --accent: #E85D4A; --accent-soft: #FFF0ED; --teal: #0F9D9A; --teal-soft: #E9FBF9;
+      --amber: #D9822B; --amber-soft: #FFF6E8; --green: #169C63; --green-soft: #EAF9F2;
+      --blue: #2F6FED; --blue-soft: #EEF4FF;
+      --shadow: 0 10px 30px rgba(30, 36, 48, 0.06); --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; word-break: keep-all; overflow-wrap: anywhere;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.78; -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 36px 20px 96px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .badge { padding: 5px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--border); background: var(--card); }
+    .badge.amber { background: var(--amber-soft); border-color: #F5D5A7; color: #9A5512; }
+    .badge.teal { background: var(--teal-soft); border-color: #AEEBE6; color: #0B6E6C; }
+    .badge.accent { background: var(--accent-soft); border-color: #F6C2B9; color: #B83322; }
+    h1 { font-size: clamp(25px, 4.1vw, 36px); line-height: 1.3; margin: 0 0 14px; letter-spacing: -0.025em; }
+    .subtitle { font-size: 17px; color: var(--muted); margin: 0 0 24px; }
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 26px; box-shadow: var(--shadow); }
+    .tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; background: var(--teal-soft); color: #0B6E6C; margin-bottom: 10px; }
+    .tag.accent { background: var(--accent-soft); color: #C0392B; }
+    .tag.amber { background: var(--amber-soft); color: #9A5512; }
+    .tag.green { background: var(--green-soft); color: #0D7A4B; }
+    h2 { font-size: clamp(21px, 3vw, 26px); line-height: 1.35; margin: 0 0 14px; letter-spacing: -0.02em; }
+    h3 { font-size: 18px; margin: 20px 0 8px; }
+    p { margin: 0 0 14px; } p:last-child { margin-bottom: 0; }
+    .tldr { background: linear-gradient(135deg, #FFF0ED 0%, #FFFDF7 100%); border: 1.5px solid #F6C2B9; border-radius: 18px; padding: 20px 22px; margin: 0 0 24px; }
+    .tldr-label { font-size: 12px; font-weight: 800; color: #B83322; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .tldr ul { margin: 6px 0 0; padding-left: 20px; } .tldr li { margin: 5px 0; }
+    .comic-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 20px 0 24px; }
+    .comic-grid figure { margin: 0; }
+    figure { margin: 18px 0 20px; border-radius: 18px; overflow: hidden; border: 1.5px solid var(--border); background: #FAF7F0; }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption { font-size: 13.5px; color: var(--muted); padding: 10px 14px; border-top: 1px solid var(--border); }
+    .chat-scene { background: #FAF7F0; border: 1.5px solid var(--border); border-radius: 16px; padding: 16px 18px; margin: 16px 0; display: grid; gap: 10px; font-size: 14.5px; }
+    .bubble { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+    .bubble.me { background: var(--teal-soft); border-color: #AEEBE6; }
+    .bubble.err { background: var(--accent-soft); border-color: #F6C2B9; }
+    .callout { background: #FAF7F0; border-left: 4px solid var(--amber); border-radius: 0 14px 14px 0; padding: 14px 18px; margin: 16px 0; font-size: 15px; }
+    .callout.teal { background: var(--teal-soft); border-left-color: var(--teal); }
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 520px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #FAF7F0; font-weight: 800; }
+    tr.highlight td { background: var(--teal-soft); font-weight: 700; }
+    .sim-box { background: #FAF7F0; border: 1.5px solid var(--border); border-radius: 18px; padding: 22px; margin: 16px 0; }
+    .sim-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+    .sim-field label { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+    .sim-field input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .sim-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+    .res-card { background: #FFFFFF; border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; }
+    .res-card.danger { border-color: #F6C2B9; background: var(--accent-soft); }
+    .res-card.safe { border-color: #AEEBE6; background: var(--teal-soft); }
+    .res-num { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .prompt-box { background: #1E2430; color: #F5F7FA; padding: 18px 20px; border-radius: 16px; font-size: 14.5px; line-height: 1.7; position: relative; margin: 14px 0; white-space: pre-wrap; }
+    .copy-btn { position: absolute; top: 12px; right: 12px; background: var(--teal); color: #fff; border: none; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .check-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; background: #FAF7F0; border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+    .check-item input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--teal); }
+    .score-bar { margin-top: 14px; padding: 14px 16px; border-radius: 14px; font-weight: 700; background: var(--amber-soft); border: 1.5px solid #F5D5A7; }
+    @media (max-width: 720px) {
+      .comic-grid, .sim-row, .sim-result { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge-row">
+      <span class="badge teal">TECHTAEK</span>
+      <span class="badge accent">AI 실전 주의보</span>
+      <span class="badge amber">2026-12-14 기준</span>
+    </div>
+
+    <h1>GPT-6.3 24시간 모드 켜고 잤다가 아침에 한도 0% 되는 이유 — 자기 전에 딱 3개만 잠그세요</h1>
+    <p class="subtitle">자고 일어나면 코딩이 끝나 있을 줄 알았는데, 수정 파일은 0개고 월간 한도만 98% 날아가는 웃픈 구조와 3줄 브레이크</p>
+
+    <div class="tldr">
+      <div class="tldr-label">딱 10초 결론</div>
+      <ul>
+        <li><strong>지금 터진 일:</strong> 12월 11일 공개된 GPT-6.3 Astra의 <strong>24시간 지속 모드</strong>를 주말에 돌려본 레딧 개발자들 사이에서 "자고 일어났더니 3배 늘어난 유료 한도까지 하룻밤에 다 탔다"는 후기가 쏟아졌다.</li>
+        <li><strong>이유:</strong> AI가 에러를 만나면 포기하지 않고 수십 번 다시 시도하는데, 그때마다 <strong>이전 실패 일기장을 1쪽부터 처음부터 끝까지 매번 다시 읽기 때문에</strong> 사용량이 눈덩이처럼 불어난다.</li>
+        <li><strong>해결책:</strong> 자기 전에 딱 3개(<strong>① 같은 에러 3번이면 즉시 정지 ② 최대 20번·30분 상한 ③ 진짜 배포·푸시는 내 손으로</strong>)만 잠가두는 안전 브레이크(가드레일)를 걸면 된다.</li>
+      </ul>
+    </div>
+
+    <section class="card">
+      <span class="tag accent">01 · 새벽 3시의 고집불통 인턴</span>
+      <h2>"자고 일어나면 다 돼 있겠지"가 아침에 호러가 되는 장면</h2>
+      <p>12월 11일 OpenAI가 최대 24시간 동안 혼자 일하는 GPT-6.3 Astra '지속 모드'를 내놓자, 주말 내내 개발자 커뮤니티가 들썩였다. 진짜로 큰 작업을 밤새 끝냈다는 환호도 있었지만, 바로 옆 글에는 <strong>"밤새 헛바퀴 돌다가 한 달 치 사용량을 다 태웠다"</strong>는 비명이 나란히 올라왔다.</p>
+      <p>이건 AI가 멍청해서가 아니라, <strong>너무 성실하고 고집이 세서</strong> 생기는 사고다. 사람이라면 비밀번호 파일 하나가 빠져서 에러가 3번 똑같이 뜨면 "아, 내일 팀장님한테 물어봐야지" 하고 덮는다. 하지만 자율 실행 AI는 절대 포기하지 않는다. 실제로 새벽 3시 방 안에서는 이런 일이 벌어진다.</p>
+
+      <div class="chat-scene">
+        <div class="bubble me"><strong>밤 11:30 나:</strong> 테스트 다 통과할 때까지 고쳐놔! (24시간 모드 ON → 취침)</div>
+        <div class="bubble"><strong>새벽 1:10 AI:</strong> 음, API 키가 없어서 에러가 났네? 코드를 살짝 바꿔서 다시 해보자!</div>
+        <div class="bubble err"><strong>새벽 2:40 AI:</strong> 어, 또 같은 에러네? 그럼 이번엔 라이브러리를 다 지우고 다시 깔아볼까? (37번째 시도 중)</div>
+        <div class="bubble err"><strong>새벽 4:20 AI:</strong> 이상하다 왜 안 되지? 자, 1번째부터 59번째 실패 기록을 처음부터 다시 읽어보자...</div>
+        <div class="bubble me"><strong>아침 8:00 나 (커피 들고 기상):</strong> …수정된 파일 0개, 월간 한도 98% 소진, 에러 로그만 장편소설 1권 분량.</div>
+      </div>
+
+      <div class="comic-grid">
+        <figure>
+          <img src="images/cut-1.jpg" alt="벨로키가 24시간 모드를 켜고 기대하는 장면" />
+          <figcaption>1컷: "자고 일어나면 끝나 있겠지" — 밤 11시 반의 행복한 착각.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/cut-2.jpg" alt="AI가 바깥 장치 없이 헛바퀴 도는 구조" />
+          <figcaption>2컷: 모델이 똑똑할수록 못 푸는 벽 앞에서 멈추지 않고 새벽 내내 우회 코드를 시도한다.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="card">
+      <span class="tag amber">02 · 왜 50번 돌았는데 한도가 16배로 날아갈까?</span>
+      <h2>매번 '실패 일기장'을 1쪽부터 다시 읽는 버릇</h2>
+      <p>보통 "12번 돌 걸 60번 돌았으면 비용도 5배쯤 들겠지?"라고 생각하기 쉽다. 그런데 실제로는 5배가 아니라 <strong>15배 넘게</strong> 터진다. AI는 사람처럼 머릿속에 기억을 담아두는 게 아니라, 한 번 답을 낼 때마다 <strong>지금까지 나눈 대화와 에러 기록 전체를 1쪽부터 끝까지 매번 다시 읽고</strong> 다음 행동을 정하기 때문이다.</p>
+      <p>1번째 시도에서는 1쪽만 읽으면 되지만, 60번째 시도에서는 1~59쪽 실패 일기장을 통째로 다시 읽는다. 게다가 일기장이 길어질수록 AI도 지쳐서 처음 내가 시킨 목표는 까먹고 엉뚱한 코드만 건드린다. 아래 계산기로 <strong>12번에서 멈췄을 때</strong>와 <strong>60번 방치했을 때</strong> 차이를 직접 밀어보자.</p>
+
+      <div class="sim-box">
+        <h3 style="margin-top:0;">인터랙티브 계산기: 밤샘 방치 눈덩이 체험</h3>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">※ 이해를 돕기 위한 가상 계산기입니다. 실제 차감은 요금제와 캐싱 할인에 따라 달라집니다.</p>
+        <div class="sim-row">
+          <div class="sim-field">
+            <label><span>밤새 방치한 재시도 횟수</span><span id="v-turns">60번</span></label>
+            <input type="range" id="r-turns" min="10" max="120" step="5" value="60" />
+          </div>
+          <div class="sim-field">
+            <label><span>안전 브레이크 멈춤 기준</span><span id="v-cap">12번</span></label>
+            <input type="range" id="r-cap" min="5" max="25" step="1" value="12" />
+          </div>
+        </div>
+        <div class="sim-result">
+          <div class="res-card danger">
+            <div style="font-size:13px; font-weight:800;">🚨 브레이크 없이 방치</div>
+            <div class="res-num" id="out-bad">약 16.3배 소모</div>
+            <div style="font-size:13px; margin-top:4px;">읽은 분량: <strong id="out-bad-tok">621만 토큰</strong></div>
+          </div>
+          <div class="res-card safe">
+            <div style="font-size:13px; font-weight:800;">🛡️ 브레이크로 조기 정지</div>
+            <div class="res-num" id="out-good">1배 (기준)</div>
+            <div style="font-size:13px; margin-top:4px;">읽은 분량: <strong id="out-good-tok">38만 토큰</strong> (<span id="out-save">94%</span> 절약)</div>
+          </div>
+        </div>
+      </div>
+
+      <figure>
+        <img src="images/cut-3.jpg" alt="한도 소진 알림을 보고 멍하니 서 있는 벨로키" />
+        <figcaption>3컷: 시도 횟수는 5배 늘었을 뿐인데, 일기장을 매번 복습하느라 사용량은 16배로 불어난다.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <span class="tag teal">03 · 자기 전에 딱 3개만 잠그세요</span>
+      <h2>고속도로 안전 난간, '가드레일' 3가지</h2>
+      <p>이 글에서 어려운 단어는 딱 하나만 기억하면 된다. 바로 <strong>가드레일(Guardrail)</strong>이다. 도로 옆 난간처럼, <strong>"AI가 밤새 헛바퀴 돌거나 엉뚱한 버튼을 누르려 할 때 자동으로 전원을 내려주는 안전 브레이크"</strong>를 뜻한다.</p>
+      <p>모델한테 "알아서 조심해"라고 부탁하는 것보다, 아래 3가지를 못 박아두는 편이 훨씬 확실하다.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>브레이크 3가지</th>
+              <th>막아주는 사고</th>
+              <th>현실적인 추천 기준</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 같은 벽 3번 박으면 정지</strong></td>
+              <td>비번·설정 오류 앞 밤샘 헛바퀴</td>
+              <td>똑같은 에러가 3번 연속 뜨면 즉시 멈추고 원인만 메모</td>
+            </tr>
+            <tr>
+              <td><strong>2. 최대 횟수·시간 잠그기</strong></td>
+              <td>월간 한도 하룻밤 증발</td>
+              <td>작업 1개당 최대 20번 또는 30분 상한 (중간 저장 필수)</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>3. 진짜 배포·삭제는 내 손으로</strong></td>
+              <td>자고 일어났는데 서버·파일 날아감</td>
+              <td>읽기·테스트만 자동, 원격 업로드·삭제·결제는 사람 승인</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>복사해서 바로 쓰는 '자기 전 3줄 브레이크'</h3>
+      <p>오늘 밤 24시간 모드나 코딩 AI를 오래 돌려놓기 전에, 지시문 맨 아래에 아래 3줄만 붙여 넣고 시작해보자.</p>
+      <div class="prompt-box" id="prompt-text"><button class="copy-btn" id="copy-btn">복사</button>[안전 브레이크 규칙]
+1. 똑같은 에러나 권한 오류가 3번 연속 나오면 우회 시도하지 말고 즉시 멈춘 뒤 원인만 3줄로 남겨줘.
+2. 최대 20번 시도하거나 30분이 지나면 작업을 중단하고, 지금까지 바꾼 내용만 별도 브랜치에 중간 저장해 줘.
+3. 원격 저장소 푸시, 파일 대량 삭제, 실제 서버 배포는 절대 자동 실행하지 말고 내 확인을 기다려 줘.</div>
+
+      <figure>
+        <img src="images/cut-4.jpg" alt="승인 경계와 브레이크를 세워둔 벨로키" />
+        <figcaption>4컷: 자율 주행이 좋아질수록 먼저 챙겨야 할 건 엑셀이 아니라 브레이크다.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <span class="tag green">04 · 딱 하나 예외 + 3초 점검기</span>
+      <h2>그렇다고 무조건 짧게만 자르면 안 되는 경우</h2>
+      <p>물론 예외도 있다. 정말 큰 프로그램의 버전을 통째로 올리는 작업처럼, 에러가 매번 다른 파일로 넘어가며 실제로 한 칸씩 해결되고 있는 중이라면 10번 만에 자르는 게 오히려 손해다. 그래서 실전에서는 <strong>"전체 횟수는 20~30번으로 여유 있게 두되, 진전 없이 '똑같은 에러 3번 반복'만 칼같이 끊는 조합"</strong>이 가장 잘 먹힌다.</p>
+
+      <ul class="check-list" id="guard-checks">
+        <li class="check-item"><input type="checkbox" /> <span>원본 말고 연습용 복사본(별도 브랜치)에서 돌리게 해뒀다.</span></li>
+        <li class="check-item"><input type="checkbox" /> <span>똑같은 에러가 3번 나오면 멈추라고 적어뒀다.</span></li>
+        <li class="check-item"><input type="checkbox" /> <span>최대 시간이나 횟수 상한을 걸어뒀다.</span></li>
+        <li class="check-item"><input type="checkbox" /> <span>실제 배포·삭제·결제는 내 확인 없이 못 하게 막아뒀다.</span></li>
+      </ul>
+      <div class="score-bar" id="score-out">현재 안전 점수: 0 / 4 — 아직은 밤새 켜두고 자면 위험합니다!</div>
+
+      <div class="callout teal">
+        <strong>한 줄 정리:</strong> 이제 AI 경쟁은 "24시간 동안 안 자고 일하나?"가 아니라 <strong>"문제가 생겼을 때 내 한도를 안 태우고 얼마나 얌전히 멈추나?"</strong>로 넘어갔다. 오늘 밤 24시간 모드를 켜기 전에 딱 3줄 브레이크부터 붙여두고 편하게 주무시길 권한다.
+      </div>
+    </section>
+
+    <section class="card">
+      <span class="tag">출처 및 기준일</span>
+      <ul style="margin:0; padding-left:20px; font-size:14.5px; color:var(--muted);">
+        <li>기준일: 2026년 12월 14일 (KST)</li>
+        <li>OpenAI GPT-6.3 Astra 24시간 지속 모드(Persistent Mode) 공개 및 주말 레딧(r/codex·r/OpenAI) 사용량 급감 후기 (2026-12-11~12-12)</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const rTurns = document.getElementById('r-turns');
+    const rCap = document.getElementById('r-cap');
+
+    function calcTok(n) {
+      const base = 15000, step = 3000;
+      return n * base + (n * (n - 1) / 2) * step;
+    }
+
+    function updateSim() {
+      const turns = Number(rTurns.value);
+      const cap = Math.min(Number(rCap.value), turns);
+      document.getElementById('v-turns').textContent = turns + '번';
+      document.getElementById('v-cap').textContent = cap + '번';
+
+      const bad = calcTok(turns);
+      const good = calcTok(cap);
+      const ratio = (bad / good).toFixed(1);
+      const save = Math.round((1 - good / bad) * 100);
+
+      document.getElementById('out-bad').textContent = '약 ' + ratio + '배 소모';
+      document.getElementById('out-bad-tok').textContent = Math.round(bad / 10000).toLocaleString() + '만 토큰';
+      document.getElementById('out-good-tok').textContent = Math.round(good / 10000).toLocaleString() + '만 토큰';
+      document.getElementById('out-save').textContent = save + '%';
+    }
+    [rTurns, rCap].forEach(el => el.addEventListener('input', updateSim));
+    updateSim();
+
+    const copyBtn = document.getElementById('copy-btn');
+    copyBtn.addEventListener('click', () => {
+      const text = document.getElementById('prompt-text').innerText.replace(/^복사\s*/, '');
+      navigator.clipboard?.writeText(text);
+      copyBtn.textContent = '복사됨!';
+      setTimeout(() => copyBtn.textContent = '복사', 1500);
+    });
+
+    const boxes = document.querySelectorAll('#guard-checks input[type="checkbox"]');
+    const scoreOut = document.getElementById('score-out');
+    function updateChecks() {
+      const c = Array.from(boxes).filter(b => b.checked).length;
+      if (c <= 2) {
+        scoreOut.style.background = '#FFF0ED'; scoreOut.style.borderColor = '#F6C2B9';
+        scoreOut.textContent = `현재 안전 점수: ${c} / 4 — 아직은 밤새 켜두고 자면 위험합니다!`;
+      } else if (c === 3) {
+        scoreOut.style.background = '#FFF6E8'; scoreOut.style.borderColor = '#F5D5A7';
+        scoreOut.textContent = `현재 안전 점수: 3 / 4 — 거의 다 잠갔습니다. 마지막 1개까지 채우고 켜세요.`;
+      } else {
+        scoreOut.style.background = '#EAF9F2'; scoreOut.style.borderColor = '#AEEBE6';
+        scoreOut.textContent = `현재 안전 점수: 4 / 4 — 완벽합니다! 이제 마음 편히 주무셔도 됩니다.`;
+      }
+    }
+    boxes.forEach(b => b.addEventListener('change', updateChecks));
+    document.querySelectorAll('.check-item').forEach(li => {
+      li.addEventListener('click', (e) => {
+        if (e.target.tagName !== 'INPUT') {
+          const cb = li.querySelector('input');
+          cb.checked = !cb.checked;
+          updateChecks();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
